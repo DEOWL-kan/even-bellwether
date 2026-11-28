@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bellwether — Even G2 Personal Finance AI Agent</title>
+</head>
+<body class="mobile-frame">
+
+<!-- ==========================================================
+     EXTERNAL COLLAPSIBLE PROTOTYPE DEBUG DOCK (Default Collapsed)
+     Outside companion shell; hidden in production WebView
+     ========================================================== -->
+<div class="proto-dock collapsed" id="protoDock">
+  <div class="proto-head">
+    <div class="proto-head-left">
+      <span class="proto-tag" data-i18n="dock.tag">Bellwether · 原型调试</span>
+      <div class="seg-group" role="group" aria-label="视口预览模式" data-i18n-aria="dock.viewportAria">
+        <button class="seg-btn active" data-viewport="mobile" type="button" data-i18n="dock.vpMobile">390 手机</button>
+        <button class="seg-btn" data-viewport="desktop" type="button" data-i18n="dock.vpDesktop">桌面双栏</button>
+      </div>
+      <span class="proto-note" data-i18n="dock.note">仅用于设计验收与流程演练，真实手机端不显示</span>
+    </div>
+    <button class="btn btn-sm" id="toggleProtoDockBtn" type="button" aria-expanded="false">展开调试</button>
+  </div>
+
+  <div class="proto-controls">
+    <div class="proto-row">
+      <div class="proto-group">
+        <span class="proto-label" data-i18n="dock.modeLabel">行情｜执行模式</span>
+        <div class="seg-group" role="group" aria-label="运行模式" data-i18n-aria="dock.modeAria">
+          <button class="seg-btn mono" data-mode="LIVE|TESTNET" type="button" disabled>LIVE | TESTNET</button>
+          <button class="seg-btn mono" data-mode="LIVE|PAPER" type="button" disabled>LIVE | PAPER</button>
+          <button class="seg-btn mono active" data-mode="FIXTURE|OFFLINE" type="button">FIXTURE | OFFLINE</button>
+        </div>
+      </div>
+
+      <div class="proto-group">
+        <span class="proto-label" data-i18n="dock.connLabel">眼镜链路</span>
+        <select class="proto-select" id="connStateSelect" aria-label="眼镜连接态" data-i18n-aria="dock.connAria">
+          <option value="Simulator" data-i18n="dock.conn.sim">模拟器 (Simulator)</option>
+          <option value="Physical G2 (LAN)" data-i18n="dock.conn.lan">眼镜已连接 (Physical G2 LAN)</option>
+          <option value="Offline" data-i18n="dock.conn.offline">眼镜未连接 (Offline)</option>
+          <option value="Bridge Reset Required" data-i18n="dock.conn.bridge">桥接需重置 (Bridge Reset Required)</option>
+          <option value="Isolation Reset Required" data-i18n="dock.conn.isolation">需隔离重启 (Isolation Reset Required)</option>
+        </select>
+      </div>
+
+      <div class="proto-group">
+        <span class="proto-label" data-i18n="dock.presetLabel">状态预设</span>
+        <select class="proto-select" id="stateProbeSelect" aria-label="状态预设" data-i18n-aria="dock.presetLabel">
+          <option value="normal" data-i18n="dock.preset.normal">正常态（完整交互）</option>
+          <option value="loading" data-i18n="dock.preset.loading">加载骨架（Bootstrap 加载中）</option>
+          <option value="conflict" data-i18n="dock.preset.conflict">409 版本冲突（保留草稿）</option>
+          <option value="tts-webview" data-i18n="dock.preset.tts-webview">WebView 不支持 TTS</option>
+          <option value="tts-offline" data-i18n="dock.preset.tts-offline">离线无本地 TTS</option>
+          <option value="tg-unknown" data-i18n="dock.preset.tg-unknown">Telegram 投递未确认</option>
+          <option value="bridge-reset" data-i18n="dock.preset.bridge-reset">桥接需重置（Bridge Reset）</option>
+          <option value="isolation-reset" data-i18n="dock.preset.isolation-reset">需全组件隔离重启（Isolation Reset）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="proto-row">
+      <div class="proto-group">
+        <span class="proto-label" data-i18n="dock.drillLabel">异常与风控演练</span>
+        <button class="btn btn-sm" id="drillPartialFillBtn" type="button" data-i18n="dock.drill.partial">演练：部分成交</button>
+        <button class="btn btn-sm" id="drillExchangeExpiredBtn" type="button" data-i18n="dock.drill.expired">演练：交易所过期</button>
+        <button class="btn btn-sm" id="drillTargetChangedBtn" type="button" data-i18n="dock.drill.targetChanged">演练：目标单变动</button>
+        <button class="btn btn-sm" id="drillCancelUncertainBtn" type="button" data-i18n="dock.drill.cancelUncertain">演练：撤单待核对</button>
+        <button class="btn btn-sm" id="drillOrderUncertainBtn" type="button" data-i18n="dock.drill.orderUncertain">演练：新单待核对</button>
+      </div>
+      <div class="proto-audit-line" id="protoHudAudit">95-ASCII OK | 5/6 | 4-container | 4-bit LUT | [Demo Fallback: Replay Prerecorded 16kHz WAV]</div>
+    </div>
+
+    <div class="proto-explain" aria-live="polite">
+      <div class="explain-pair">
+        <span class="explain-pill mono" id="modeExplainKey">LIVE | TESTNET</span>
+        <span id="modeExplainText">实时行情 · 测试网交易：独立两步撤单后新单，返回真实订单编号。</span>
+      </div>
+      <div class="explain-pair">
+        <span class="explain-pill info" id="stateExplainKey">当前状态：正常态</span>
+        <span id="stateExplainText">静态样卡默认只读预览；从「交易」页选择活跃挂单或发送指令即可发起受约束的确认流。</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================
+     MAIN WORKSPACE STAGE (Mobile Full-Bleed / 390 Frame / Desktop Dual-Column)
+     ========================================================== -->
+<div class="stage-root">
+  <div class="app-shell" id="appShell">
+
+    <!-- 1A. MOBILE 48px TOP BAR -->
+    <header class="mobile-app-header" aria-label="Bellwether 顶部状态栏" data-i18n-aria="top.aria">
+      <div class="m-head-left">
+        <span class="m-brand-name">Bellwether</span>
+        <span class="m-head-divider" aria-hidden="true"></span>
+        <button class="m-mode-btn" id="mobileModePillBtn" type="button" aria-label="查看当前连接与运行模式详情" data-i18n-aria="top.modeAria">
+          <span class="m-conn-line">
+            <span class="dot info" id="mobileConnDot"></span>
+            <span id="mobileConnText">离线</span>
+          </span>
+          <span class="m-mode-ascii" id="mobileModePillText">FIXTURE | OFFLINE</span>
+        </button>
+      </div>
+
+      <div class="m-head-right">
+        <button class="m-icon-btn" id="mobileTtsBtn" type="button" aria-label="耳机语音播报设置" title="耳机语音播报" data-i18n-aria="top.ttsAria" data-i18n-title="top.ttsTitle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"  />
+            <rect x="2" y="13" width="4" height="8"  />
+            <rect x="18" y="13" width="4" height="8"  />
+          </svg>
+          <span class="m-icon-badge" id="mobileTtsDot"></span>
+        </button>
+        <button class="m-icon-btn" id="mobileSettingsBtn" type="button" aria-label="语言与连接设置" title="设置" data-i18n-aria="top.settingsAria" data-i18n-title="top.settingsTitle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"  />
+            <line x1="4" y1="12" x2="20" y2="12"  />
+            <line x1="4" y1="18" x2="20" y2="18"  />
+            <rect x="7" y="4" width="3" height="4" fill="#FFFFFF"  />
+            <rect x="14" y="10" width="3" height="4" fill="#FFFFFF"  />
+            <rect x="9" y="16" width="3" height="4" fill="#FFFFFF"  />
+          </svg>
+          <span class="m-icon-badge hidden" id="mobileSettingsDot"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1B. DESKTOP TOP STATUS & AUDIO BAR -->
+    <section class="desktop-topbar" aria-label="桌面端顶部状态与音频栏" data-i18n-aria="desk.aria">
+      <div class="desk-left">
+        <span class="desk-brand">Bellwether</span>
+        <span class="badge badge-info" id="deskConnBadge">
+          <span class="dot info" id="deskConnDot"></span>
+          <span id="deskConnText">模拟器</span>
+        </span>
+        <div class="desk-mode-pair" aria-label="行情来源与执行模式" data-i18n-aria="desk.modePairAria">
+          <span class="badge badge-live mono" id="deskMarketTag">LIVE</span>
+          <span class="mono" style="color:var(--text-muted);font-size:11px;">|</span>
+          <span class="badge badge-info mono" id="deskExecTag">TESTNET</span>
+        </div>
+        <span class="badge mono" id="deskUidTag">TESTNET:uid-7a9f</span>
+        <button class="btn btn-sm" id="deskOpenSettingsBtn" type="button" data-i18n="desk.settingsBtn">连接与设置</button>
+      </div>
+
+      <div class="desk-tts-box" id="deskTtsBox">
+        <button class="switch" id="deskTtsSwitch" role="switch" aria-checked="false" type="button" aria-label="耳机语音播报" data-i18n-aria="top.ttsTitle"></button>
+        <div>
+          <div style="font-size:12.5px;font-weight:600;">
+            <span data-i18n="tts.title">耳机语音播报</span> <span class="mono" id="deskTtsStatus" style="color:var(--text-muted);font-size:11px;margin-left:4px;">关闭</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-secondary);" id="deskTtsNote">G2 无扬声器，开启后经手机或蓝牙耳机朗读摘要</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCROLLABLE CONTENT AREA -->
+    <div class="shell-scroll" id="shellScroll">
+
+      <!-- Global Connection / Bridge / Isolation Alert Banner -->
+      <div class="global-banner-slot hidden" id="globalConnBanner">
+        <div class="banner banner-danger">
+          <div class="stack-xs" style="min-width:0;">
+            <div>
+              <strong id="globalConnTitle">桥接需重置</strong> —
+              <span id="globalConnDesc">眼镜桥接通道已中断，交易提交与镜片同步已暂停。</span>
+            </div>
+            <div class="field-hint" id="globalConnSteps" style="color:var(--text-body);"></div>
+          </div>
+          <button class="btn btn-sm btn-danger" id="globalResetConnBtn" type="button">重置桥接</button>
+        </div>
+      </div>
+
+      <div class="sections-grid">
+        <div class="grid-col">
+
+          <!-- ======================================================
+               TAB 1 · 镜片 (HUD) — EVEN G2 576x288 OPTICAL MIRROR
+               ====================================================== -->
+          <section class="surface-card mobile-tab-panel mobile-active" id="panel-hud" aria-label="眼镜画面与指令控制" data-i18n-aria="hud.aria">
+            <div class="surface-head">
+              <div>
+                <h2 class="surface-title">
+                  <span data-i18n="hud.title">眼镜画面</span>
+                  <span class="badge" id="hudViewBadge">挂单</span>
+                </h2>
+                <div class="surface-sub" id="hudLayoutSub">单色微绿 4-bit 光波导 · 576×288 实时预览</div>
+              </div>
+              <!-- Single unified Image / Pure Text preview toggle -->
+              <div class="seg-group" role="group" aria-label="画面模式切换" data-i18n-aria="hud.layoutAria">
+                <button class="seg-btn active" id="layoutImageBtn" type="button" aria-pressed="true" data-i18n="hud.layoutImage">图像</button>
+                <button class="seg-btn" id="layoutTextBtn" type="button" aria-pressed="false" data-i18n="hud.layoutText">纯文本</button>
+              </div>
+            </div>
+
+            <div class="surface-body">
+              <!-- Pure 4-Container Even G2 576x288 Aperture (Zero Scanlines, Zero External Caption) -->
+              <div class="g2-bezel">
+                <div class="g2-bezel-bar">
+                  <span class="g2-bezel-label">EVEN G2 · 576×288</span>
+                  <span class="g2-bezel-label" id="hudBezelMode">LIVE | TESTNET</span>
+                </div>
+
+                <div class="g2-viewport" id="g2ViewportWrap">
+                  <div class="g2-stage" id="g2Stage" aria-live="polite">
+                    <div class="g2-header">
+                      <span class="g2-header-left" id="g2HeaderLeft">BTCUSDT</span>
+                      <span class="g2-header-right" id="g2HeaderRight">89,420.5 ^1.8% LIVE | TESTNET</span>
+                    </div>
+                    <div class="g2-visual-slot">
+                      <canvas id="g2Canvas" width="200" height="100"></canvas>
+                    </div>
+                    <div class="g2-body" id="g2Body"></div>
+                    <div class="g2-footer">
+                      <span class="g2-footer-left" id="g2FooterLeft">Tap=Detail | Swipe=Card | 2xTap=Exit</span>
+                      <span class="g2-footer-right" id="g2FooterRight">[1/4]</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- High-Readability Chinese Summary Strip Directly Below Lens -->
+                <div class="hud-cn-summary" aria-live="polite">
+                  <div class="hud-cn-text" id="hudChineseSummary">
+                    BTC 限价买单 0.01 @ 88,000（现价 89,420.5），规则：涨到 91,000 卖出一半，86,500 止损，风险占用 1.8%。
+                  </div>
+                  <span class="hud-lock-state" id="gestureLockBadge">浏览中</span>
+                </div>
+              </div>
+
+              <!-- Flat Underlined 7-Tab HUD Switcher -->
+              <div class="tab-rail" role="tablist" aria-label="镜片视图切换" data-i18n-aria="hud.tabsAria">
+                <button class="tab-rail-btn active" data-hud="deck" role="tab" aria-selected="true" aria-controls="g2Stage" type="button" data-i18n="hud.tab.deck">挂单</button>
+                <button class="tab-rail-btn" data-hud="alert" role="tab" aria-selected="false" aria-controls="g2Stage" type="button" data-i18n="hud.tab.alert">提醒</button>
+                <button class="tab-rail-btn" data-hud="brief" role="tab" aria-selected="false" aria-controls="g2Stage" type="button" data-i18n="hud.tab.brief">简报</button>
+                <button class="tab-rail-btn" data-hud="confirm1" role="tab" aria-selected="false" aria-controls="g2Stage" type="button" data-i18n="hud.tab.confirm1">撤单①</button>
+                <button class="tab-rail-btn" data-hud="confirm2" role="tab" aria-selected="false" aria-controls="g2Stage" type="button" data-i18n="hud.tab.confirm2">新单②</button>
+                <button class="tab-rail-btn" data-hud="debrief" role="tab" aria-selected="false" aria-controls="g2Stage" type="button" data-i18n="hud.tab.debrief">复盘</button>
+                <button class="tab-rail-btn" data-hud="rec" role="tab" aria-selected="false" aria-controls="g2Stage" type="button" data-i18n="hud.tab.rec">语音</button>
+              </div>
+
+              <!-- Live Priority Alert Status Banner (Read State & Telegram Delivery Strictly Separated) -->
+              <div class="banner banner-info hidden" id="alertCountdownBanner">
+                <div class="stack-xs" style="min-width:0;">
+                  <div class="row-gap" style="flex-wrap:wrap;">
+                    <span class="badge badge-warn" id="alertReadBadge">未读</span>
+                    <span class="badge" id="alertTgBadge">Telegram：等待 15 秒</span>
+                  </div>
+                  <div id="alertCountdownText">提醒已置顶镜片；15 秒内未标为已读将自动触发转发至 Telegram。</div>
+                </div>
+                <button class="btn btn-sm" id="ackAlertBtn" type="button">标为已读</button>
+              </div>
+
+              <!-- Authoritative Step 2 Preview Creation Banner (Only after Testnet Step 1 Cancel Settles) -->
+              <div class="banner banner-ok hidden" id="step2ReadyBanner">
+                <div id="step2ReadyText">原挂单已确认撤清，现在可创建新挂单预览并独立确认。</div>
+                <button class="btn btn-sm btn-primary" id="createStep2PreviewBtn" type="button" data-i18n="hud.step2Create">创建新单预览</button>
+              </div>
+
+              <!-- Primary Visual Hero: Command & Voice Simulation Input -->
+              <div class="voice-hero" aria-label="指令与语音演练输入" data-i18n-aria="hud.cmdGroupAria">
+                <div class="voice-bar">
+                  <input
+                    id="voiceQueryInput"
+                    type="text"
+                    value=""
+                    placeholder="试试“分析 FOMC”或“限价买 0.001 BTC”" data-i18n-placeholder="hud.cmdPlaceholder"
+                    aria-label="输入模拟指令"
+                   data-i18n-aria="hud.cmdAria" />
+                  <button class="btn btn-primary btn-lg" id="voiceDispatchBtn" type="button" data-i18n="hud.cmdSend">发送指令</button>
+                </div>
+                <div class="voice-sub-actions">
+                  <button class="btn btn-sm" id="wavFallbackBtn" type="button" data-i18n="hud.wavDemo">播放预录语音（演示）</button>
+                  <button class="btn btn-sm" id="startMicSimBtn" type="button" data-i18n="hud.micSim">语音提问</button>
+                </div>
+                <div class="quick-cmd-row" role="group" aria-label="Quick commands">
+                  <button class="quick-cmd-btn" id="quickCmdFomcBtn" type="button" data-i18n="hud.quick.fomc">分析 FOMC</button>
+                  <button class="quick-cmd-btn" id="quickCmdBuyBtcBtn" type="button" data-i18n="hud.quick.buyBtc">限价买 0.001 BTC</button>
+                  <button class="quick-cmd-btn" id="quickCmdRecapBtn" type="button" data-i18n="hud.quick.recap">今日复盘</button>
+                </div>
+              </div>
+
+              <!-- Context-Adaptive Tactile Gesture Action Bar -->
+              <div class="tactile-block" id="tactileBlock">
+                <div class="tactile-context-hint" id="tactileContextHint">
+                  日常浏览模式：上方输入指令，或在「交易」页点击挂单进入确认。
+                </div>
+                <div class="tactile-primary-row">
+                  <button class="btn btn-lg" id="gTapBtn" type="button">查看详情</button>
+                  <button class="btn btn-lg" id="gSwipeUpBtn" type="button">下一张卡</button>
+                </div>
+                <div class="tactile-secondary-row">
+                  <button class="quiet-link-btn" id="gPrevCardBtn" type="button" data-i18n="hud.prevCard">上一张</button>
+                  <span class="quiet-sep" aria-hidden="true">/</span>
+                  <button class="quiet-link-btn" id="gNextCardBtn" type="button" data-i18n="hud.nextCard">下一张</button>
+                  <span class="quiet-sep" aria-hidden="true">/</span>
+                  <button class="quiet-link-btn" id="gExitBtn" type="button" data-i18n="hud.exit">双击退出</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               TAB 2 · 交易 (TRADE) — EQUITY, POSITIONS & ACTIVE ORDERS
+               ====================================================== -->
+          <section class="surface-card mobile-tab-panel" id="panel-trade" aria-label="资产与挂单" data-i18n-aria="trade.aria">
+            <div class="surface-head">
+              <div>
+                <h2 class="surface-title" data-i18n="trade.aria">资产与挂单</h2>
+                <div class="surface-sub" id="tradeSubMode">实时行情 · 测试网交易 · 按账户隔离</div>
+              </div>
+              <span class="badge mono" id="tradeHeadUid">TESTNET:uid-7a9f</span>
+            </div>
+
+            <div class="surface-body">
+              <!-- Equal-Height Loading Skeleton -->
+              <div class="skeleton-overlay" aria-hidden="true">
+                <div class="hero-balance-card">
+                  <div class="skel-bar" style="width:36%;"></div>
+                  <div class="skel-bar" style="height:34px;width:62%;"></div>
+                  <div class="hero-pnl-split">
+                    <div class="skel-bar" style="height:44px;width:100%;"></div>
+                    <div class="skel-bar" style="height:44px;width:100%;"></div>
+                  </div>
+                </div>
+                <div class="skel-bar" style="height:44px;width:100%;"></div>
+                <div class="skel-bar" style="height:72px;width:100%;"></div>
+                <div class="skel-bar" style="height:96px;width:100%;"></div>
+              </div>
+
+              <div class="live-content stack-md">
+                <!-- Telegram Unconfirmed Delivery Warning -->
+                <div class="banner banner-warn hidden" id="tgUnknownBanner">
+                  <div id="tgUnknownText" data-i18n="trade.tgUnknown">
+                    今日复盘投递结果未确认 — 请先查看 Telegram 聊天，再决定是否重发。
+                  </div>
+                  <button class="btn btn-sm btn-warn" id="dismissTgBannerBtn" type="button" data-i18n="trade.tgDismiss">我已查看</button>
+                </div>
+
+                <!-- Flat Editorial Balance Band -->
+                <div class="hero-balance-card">
+                  <div class="row-between">
+                    <span style="font-size:12.5px;color:var(--text-secondary);" data-i18n="trade.equity">账户总资产</span>
+                    <span class="mono" style="font-size:11.5px;color:var(--text-muted);" id="heroUidLabel">TESTNET:uid-7a9f</span>
+                  </div>
+                  <div class="hero-equity-num" id="heroEquityVal">10,245.00 USDT</div>
+                  <div class="hero-pnl-split">
+                    <div class="pnl-stat">
+                      <span class="pnl-stat-label" data-i18n="trade.realized">今日已实现净盈亏</span>
+                      <span class="pnl-stat-val" id="heroRealizedVal">+245.00 USDT</span>
+                      <span class="pnl-stat-sub" id="heroRealizedSub">+1.4% · 今日 3 笔成交</span>
+                    </div>
+                    <div class="pnl-stat">
+                      <span class="pnl-stat-label" data-i18n="trade.unrealized">未实现盈亏</span>
+                      <span class="pnl-stat-val" id="heroUnrealizedVal">+42.10 USDT</span>
+                      <span class="pnl-stat-sub" id="heroUnrealizedSub">当前风险占用 1.8%</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3-Column Hairline Utility Strip -->
+                <div class="utility-strip" role="group" aria-label="对账与复盘操作" data-i18n-aria="trade.utilAria">
+                  <button class="utility-btn" id="syncFillsBtn" type="button" data-i18n="trade.syncFills">同步成交</button>
+                  <button class="utility-btn" id="reconcileBtn" type="button" data-i18n="trade.reconcile">交易所对账</button>
+                  <button class="utility-btn" id="pushTgDebriefBtn" type="button" data-i18n="trade.pushRecap">发送今日复盘</button>
+                </div>
+
+                <!-- Current Positions Section -->
+                <div class="stack-xs">
+                  <div class="section-kicker">
+                    <span class="section-kicker-title" data-i18n="trade.positions">当前持仓</span>
+                    <span class="mono" style="font-size:11.5px;color:var(--text-muted);" id="positionCountMeta">2 项</span>
+                  </div>
+                  <div class="inset-list" id="positionList"></div>
+                </div>
+
+                <!-- Quick New Order Proposal (Risk-Checked -> Glasses Arm -> Swipe Send) -->
+                <div class="quick-order-card" id="quickNewOrderCard">
+                  <div>
+                    <div class="section-kicker-title" data-i18n="trade.quickOrderTitle">快捷新建挂单</div>
+                    <div class="field-hint" data-i18n="trade.quickOrderSub">走服务端风控校验并推送到镜片确认</div>
+                  </div>
+                  <div class="quick-order-grid">
+                    <div class="field-group">
+                      <label class="field-label" for="quickOrderSymbol" data-i18n="trade.quickSymbol">交易对</label>
+                      <select id="quickOrderSymbol" class="input-field mono">
+                        <option value="BTCUSDT" selected>BTCUSDT</option>
+                        <option value="ETHUSDT">ETHUSDT</option>
+                        <option value="SOLUSDT">SOLUSDT</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="quickOrderSide" data-i18n="trade.quickSide">方向</label>
+                      <select id="quickOrderSide" class="input-field mono">
+                        <option value="BUY" selected>BUY</option>
+                        <option value="SELL">SELL</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="quickOrderType" data-i18n="trade.quickType">类型</label>
+                      <select id="quickOrderType" class="input-field mono">
+                        <option value="LIMIT" selected>LIMIT</option>
+                        <option value="MARKET">MARKET</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="quick-order-grid-2">
+                    <div class="field-group">
+                      <label class="field-label" for="quickOrderQty" data-i18n="trade.quickQty">数量</label>
+                      <input id="quickOrderQty" class="input-field mono" type="number" step="0.001" min="0.0001" value="0.001" />
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="quickOrderPrice" data-i18n="trade.quickPrice">限价 (USDT)</label>
+                      <input id="quickOrderPrice" class="input-field mono" type="number" step="10" min="0.01" value="" placeholder="Auto -1%" />
+                    </div>
+                  </div>
+                  <button class="btn btn-primary btn-lg" id="quickOrderSubmitBtn" type="button" data-i18n="trade.quickPreviewBtn">推送到镜片确认</button>
+                </div>
+
+                <!-- Active & Quarantined Orders Section -->
+                <div class="stack-xs">
+                  <div class="section-kicker">
+                    <span class="section-kicker-title" data-i18n="trade.orders">活跃与待核对挂单</span>
+                    <span style="font-size:11.5px;color:var(--text-muted);" id="orderSyncStamp">刚刚已同步</span>
+                  </div>
+                  <div class="order-list" id="orderList"></div>
+                </div>
+
+                <!-- Trading Limits / Risk Firewall (Moved into Trade tab) -->
+                <div class="quick-order-card" id="tradeRiskLimitsCard">
+                  <div class="row-between">
+                    <span class="section-kicker-title" data-i18n="settings.limits">交易限额</span>
+                    <span class="badge badge-ok" id="riskStatusBadge">生效中</span>
+                  </div>
+
+                  <div class="banner banner-warn hidden" id="riskConflictBanner">
+                    <div data-i18n="common.conflict">其他设备已更新，你的修改已保留。请加载最新版核对后再保存。</div>
+                    <button class="btn btn-sm btn-warn" id="reloadRiskBtn" type="button" data-i18n="common.loadLatest">加载最新版</button>
+                  </div>
+
+                  <!-- Daily Loss Runway + Discipline Adherence -->
+                  <div class="risk-runway-box" id="riskRunwayBox">
+                    <div class="row-between">
+                      <span class="field-label" data-i18n="risk.runwayTitle">当日亏损缓冲</span>
+                      <span class="mono" style="font-size:11.5px;font-weight:600;" id="riskRunwayMeta">$250.00 / $250.00 · 100%</span>
+                    </div>
+                    <div class="risk-runway-track" aria-hidden="true">
+                      <div class="risk-runway-fill" id="riskRunwayFill" style="width:0%;"></div>
+                    </div>
+                  </div>
+
+                  <!-- Trading Kill-Switch (Companion + Telegram /lock & /unlock) -->
+                  <div class="kill-switch-row" id="tradingKillSwitchRow">
+                    <div>
+                      <div class="field-label" data-i18n="risk.killSwitchTitle">紧急交易锁 (Kill-Switch)</div>
+                      <div class="field-hint" id="tradingKillSwitchHint" data-i18n="risk.killSwitchHint">锁定后阻断全部新单，仅保留撤单；同步 Telegram /lock。</div>
+                    </div>
+                    <button class="btn btn-sm btn-danger" id="toggleTradingLockBtn" type="button" data-i18n="risk.lockBtn">锁定交易</button>
+                  </div>
+
+                  <!-- 3 One-Click Risk Firewall Presets -->
+                  <div class="field-group">
+                    <span class="field-label" data-i18n="risk.presetsLabel">快捷风控档位</span>
+                    <div class="risk-preset-row" id="riskPresetRow" role="group" aria-label="风控档位预设" data-i18n-aria="risk.presetsLabel">
+                      <button class="btn btn-sm" type="button" data-risk-preset="conservative" data-i18n="risk.preset.conservative">保守 $300</button>
+                      <button class="btn btn-sm" type="button" data-risk-preset="standard" data-i18n="risk.preset.standard">标准 $1000</button>
+                      <button class="btn btn-sm" type="button" data-risk-preset="fomc" data-i18n="risk.preset.fomc">FOMC $500</button>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div class="field-group">
+                      <label class="field-label" for="riskMaxNotional" data-i18n="settings.maxNotional">单笔交易上限 (USDT)</label>
+                      <input id="riskMaxNotional" class="input-field mono" type="number" min="10" step="50" value="1500" />
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="riskMaxDev" data-i18n="settings.maxDev">允许偏离市价 (%)</label>
+                      <input id="riskMaxDev" class="input-field mono" type="number" min="0.1" max="20" step="0.1" value="3.0" />
+                    </div>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="riskDailyLoss" data-i18n="settings.dailyLoss">每日净亏损上限 (USDT)</label>
+                    <input id="riskDailyLoss" class="input-field mono" type="number" min="10" step="25" value="400" />
+                    <div class="field-hint" data-i18n="settings.dailyLossHint">达到上限后将暂停新订单提交。</div>
+                  </div>
+
+                  <!-- Interactive Allowed Symbols Editor -->
+                  <div class="field-group" id="allowedSymbolsEditor">
+                    <label class="field-label" for="newSymbolInput" data-i18n="settings.symbols">允许交易品种（点击可启用或停用）</label>
+                    <div class="symbol-editor-list" id="allowedSymbolsList"></div>
+                    <div class="row-gap" style="margin-top:4px;">
+                      <input id="newSymbolInput" class="input-field mono" type="text" placeholder="添加品种，如 DOGEUSDT" aria-label="添加允许交易品种" data-i18n-placeholder="settings.symbolPh" data-i18n-aria="settings.symbolAria" />
+                      <button class="btn btn-lg" id="addSymbolBtn" type="button" data-i18n="common.add">添加</button>
+                    </div>
+                  </div>
+
+                  <button class="btn btn-primary btn-lg" id="saveRiskBtn" type="button" data-i18n="settings.saveLimits">保存限额</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <div class="grid-col">
+
+          <!-- ======================================================
+               TAB 3 · 提醒 (RADAR) — DAILY BRIEF & WATCH ALERTS
+               ====================================================== -->
+          <section class="surface-card mobile-tab-panel" id="panel-radar" aria-label="每日财经简报与关注提醒" data-i18n-aria="radar.aria">
+            <div class="surface-head">
+              <div>
+                <h2 class="surface-title" data-i18n="hud.tab.alert">提醒</h2>
+                <div class="surface-sub" data-i18n="radar.aria">每日财经简报与关注提醒</div>
+              </div>
+            </div>
+
+            <div class="surface-body">
+              <!-- 409 Conflict Banner -->
+              <div class="banner banner-warn hidden" id="scheduleConflictBanner">
+                <div data-i18n="common.conflict">其他设备已更新，你的修改已保留。请加载最新版核对后再保存。</div>
+                <button class="btn btn-sm btn-warn" id="reloadScheduleBtn" type="button" data-i18n="common.loadLatest">加载最新版</button>
+              </div>
+
+              <!-- Section 1: Daily Finance Brief -->
+              <div class="brief-hero-card">
+                <div class="section-kicker" style="padding-top:0;">
+                  <span class="section-kicker-title" data-i18n="radar.dailyBrief">每日财经简报</span>
+                </div>
+
+                <div class="row-between">
+                  <div>
+                    <div style="display:flex;align-items:baseline;gap:8px;">
+                      <span class="brief-clock" id="briefClockDisplay">08:30</span>
+                      <span class="mono" style="font-size:11.5px;color:var(--text-muted);" id="briefTzDisplay">Asia/Shanghai</span>
+                    </div>
+                    <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px;" id="briefMirrorLabel">
+                      已开启始终同步到 Telegram
+                    </div>
+                  </div>
+                  <button class="switch" id="briefEnabledSwitch" role="switch" aria-checked="true" type="button" aria-label="开启每日财经简报" data-i18n-aria="radar.briefSwitchAria"></button>
+                </div>
+
+                <div class="topic-tags" id="briefTopicChips"></div>
+
+                <div class="field-hint" id="briefChannelNote">
+                  开启后每次生成都会同步到 Telegram 留档，镜片端仍可单独标为已读。
+                </div>
+
+                <div class="row-gap">
+                  <button class="btn btn-primary btn-lg" style="flex:1;" id="triggerBriefNowBtn" type="button" data-i18n="radar.triggerNow">现在生成简报</button>
+                  <button class="btn btn-lg" id="toggleScheduleEditBtn" type="button" aria-expanded="false" data-i18n="radar.editSchedule">编辑计划</button>
+                </div>
+
+                <!-- Expandable Schedule Edit Form -->
+                <div class="brief-edit-panel hidden" id="scheduleEditPanel">
+                  <div class="form-grid-2">
+                    <div class="field-group">
+                      <label class="field-label" for="briefTime" data-i18n="radar.time">推送时间</label>
+                      <input id="briefTime" class="input-field mono" type="time" value="08:30"  />
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="briefTz" data-i18n="radar.tz">时区</label>
+                      <select id="briefTz" class="input-field mono">
+                        <option value="Asia/Shanghai" selected>Asia/Shanghai</option>
+                        <option value="America/New_York">America/New_York</option>
+                        <option value="UTC">UTC</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="briefTopics" data-i18n="radar.topics">关注主题（用逗号分隔）</label>
+                    <input id="briefTopics" class="input-field" type="text" value="BTC 现货资金流, 12月 FOMC 议息, NVDA 财报进展"  />
+                  </div>
+
+                  <div class="switch-row">
+                    <div>
+                      <div style="font-size:13px;font-weight:500;" data-i18n="radar.alwaysMirror">始终同步到 Telegram</div>
+                      <div class="field-hint" data-i18n="radar.alwaysMirrorHint">关闭后，离开眼镜应用或 15 秒内未标为已读，会转发到 Telegram。</div>
+                    </div>
+                    <button class="switch" id="alwaysMirrorSwitch" role="switch" aria-checked="true" type="button" aria-label="始终同步到 Telegram" data-i18n-aria="radar.alwaysMirror"></button>
+                  </div>
+
+                  <button class="btn btn-primary btn-lg" id="saveScheduleBtn" type="button" data-i18n="radar.saveSchedule">保存计划</button>
+                </div>
+              </div>
+
+              <!-- Section 2: Watch Alerts -->
+              <div class="stack-xs">
+                <div class="section-kicker">
+                  <span class="section-kicker-title"><span data-i18n="radar.watches">关注提醒</span> (<span id="watchCountNum">3</span>)</span>
+                  <button class="btn btn-sm btn-ghost" id="toggleNewWatchBtn" type="button" style="color:var(--text-primary);font-weight:600;" data-i18n="radar.addWatch">+ 新增提醒</button>
+                </div>
+
+                <!-- Expandable Inline Add Watch Creator -->
+                <div class="inline-creator hidden" id="newWatchForm">
+                  <div class="field-group">
+                    <label class="field-label" for="newWatchType" data-i18n="radar.watchType">提醒类型</label>
+                    <select id="newWatchType" class="input-field">
+                      <option value="price_threshold" data-i18n="radar.watchType.price_threshold">价格到达</option>
+                      <option value="topic_catalyst" data-i18n="radar.watchType.topic_catalyst">话题有新进展</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="newWatchExpr" data-i18n="radar.watchExpr">提醒条件或关注话题</label>
+                    <input id="newWatchExpr" class="input-field" type="text" placeholder="例如：ETH >= 3,500 或 美国 CPI 公布" />
+                  </div>
+                  <div style="display:flex;justify-content:flex-end;gap:8px;">
+                    <button class="btn btn-sm" id="cancelNewWatchBtn" type="button" data-i18n="common.cancel">取消</button>
+                    <button class="btn btn-sm btn-primary" id="addWatchBtn" type="button" data-i18n="radar.saveWatch">保存提醒</button>
+                  </div>
+                </div>
+
+                <div class="inset-list" id="watchList"></div>
+              </div>
+
+              <!-- Section 3: Bidirectional Telegram Bot Commands & Signal Inbox -->
+              <div class="stack-xs" id="telegramInboxSection">
+                <div class="section-kicker">
+                  <span class="section-kicker-title" data-i18n="radar.tgInboxTitle">Telegram 指令与信号收件箱</span>
+                  <span class="mono" style="font-size:11px;color:var(--text-muted);" id="signalInboxCount">0</span>
+                </div>
+                <div class="tg-cmd-legend mono" data-i18n="radar.tgCmdLegend">/status · /watch BTC &lt;= 58000 · /lock · /unlock · /help</div>
+                <div class="inset-list" id="signalInboxList"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               TAB 4 · 投研 (BRIEF) — RESEARCH BRIEFS / RULES / JOURNAL
+               ====================================================== -->
+          <section class="surface-card mobile-tab-panel" id="panel-brief" aria-label="研究简报、我的交易规则与交易复盘" data-i18n-aria="brief.aria">
+            <div class="surface-head">
+              <div>
+                <h2 class="surface-title" data-i18n="brief.title">投研</h2>
+                <div class="surface-sub" data-i18n="brief.aria">研究简报、我的交易规则与交易复盘</div>
+              </div>
+            </div>
+
+            <div class="surface-body">
+              <!-- Shared Flat Underlined 3-Subtab Control -->
+              <div class="tab-rail equal" role="tablist" aria-label="投研栏目切换" data-i18n-aria="brief.tabsAria">
+                <button class="tab-rail-btn active" data-subtab="briefs" role="tab" aria-selected="true" aria-controls="subtab-briefs" type="button" data-i18n="brief.tab.briefs">研究简报</button>
+                <button class="tab-rail-btn" data-subtab="playbook" role="tab" aria-selected="false" aria-controls="subtab-playbook" type="button" data-i18n="brief.tab.playbook">我的交易规则</button>
+                <button class="tab-rail-btn" data-subtab="journal" role="tab" aria-selected="false" aria-controls="subtab-journal" type="button" data-i18n="brief.tab.journal">交易复盘</button>
+              </div>
+
+              <!-- Subtab 1: Research Briefs -->
+              <div id="subtab-briefs" role="tabpanel" class="stack-sm">
+                <div class="banner banner-warn hidden" id="offlineLinksBanner">
+                  <span><span data-i18n="brief.offlineLinks">离线模式已停用外部来源链接。</span> (<span class="mono">External links disabled in OFFLINE mode</span>)</span>
+                </div>
+                <div id="briefArchiveList"></div>
+              </div>
+
+              <!-- Subtab 2: My Trading Rules (Inline Edit, Zero prompt()) -->
+              <div id="subtab-playbook" role="tabpanel" class="stack-sm hidden">
+                <div class="onboarding-note" data-i18n="brief.playbookIntro">
+                  记下你的止盈、止损和仓位规则，分析时会参考。保存规则不会自动下单。
+                </div>
+
+                <div class="banner banner-warn hidden" id="playbookConflictBanner">
+                  <div data-i18n="common.conflict">其他设备已更新，你的修改已保留。请加载最新版核对后再保存。</div>
+                  <button class="btn btn-sm btn-warn" id="reloadPlaybookBtn" type="button" data-i18n="common.loadLatest">加载最新版</button>
+                </div>
+
+                <div id="playbookList"></div>
+
+                <div class="row-gap" style="padding-top:4px;">
+                  <input
+                    id="newRuleInput"
+                    class="input-field"
+                    type="text"
+                    placeholder="例如：BTC 涨到 91,000，卖出一半；跌到 86,500，止损。"
+                    aria-label="新增交易规则"
+                   data-i18n-placeholder="brief.newRulePh" data-i18n-aria="brief.newRuleAria" />
+                  <button class="btn btn-primary btn-lg" id="addRuleBtn" type="button" data-i18n="common.add">添加</button>
+                </div>
+              </div>
+
+              <!-- Subtab 3: Trade Debrief Journal -->
+              <div id="subtab-journal" role="tabpanel" class="hidden"></div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- FIXED 56px 4-TAB BOTTOM NAVIGATION BAR (Mobile Only) -->
+    <nav class="mobile-tab-bar" aria-label="主导航栏" data-i18n-aria="nav.aria">
+      <button class="m-tab-btn active" data-mtab="hud" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="8" height="7" /><rect x="14" y="7" width="8" height="7" /><path d="M10 10h4" /><path d="M2 10H1M23 10h-1" /></svg>
+        <span data-i18n="nav.hud">镜片</span>
+        <span class="m-tab-dot hidden" id="tabDotHud"></span>
+      </button>
+      <button class="m-tab-btn" data-mtab="trade" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7" /><polyline points="15 7 21 7 21 13" /></svg>
+        <span data-i18n="nav.trade">交易</span>
+        <span class="m-tab-dot" id="tabDotTrade"></span>
+      </button>
+      <button class="m-tab-btn" data-mtab="radar" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M14 21h-4" /></svg>
+        <span data-i18n="hud.tab.alert">提醒</span>
+        <span class="m-tab-dot hidden" id="tabDotRadar"></span>
+      </button>
+      <button class="m-tab-btn" data-mtab="brief" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" /><line x1="8" y1="8" x2="16" y2="8" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="8" y1="16" x2="13" y2="16" /></svg>
+        <span data-i18n="brief.title">投研</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================
+         OVERLAY LAYER (Focus-Managed Drawers & Modals)
+         ====================================================== -->
+    <div class="overlay-layer" id="overlayLayer" aria-hidden="true">
+      <div class="scrim" id="scrim"></div>
+
+      <!-- SHEET 1: SETTINGS (Trading Limits + Connection & Pairing) -->
+      <aside class="sheet-drawer" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
+        <div class="sheet-head">
+          <div>
+            <h2 class="surface-title" id="settingsSheetTitle" data-i18n="top.settingsTitle">设置</h2>
+            <div class="surface-sub" data-i18n="settings.sub">语言与连接配对</div>
+          </div>
+          <button class="btn btn-sm" data-close-overlay type="button" data-i18n="common.done">完成</button>
+        </div>
+
+        <div class="sheet-body">
+          <!-- Language Switch (ZH / EN) -->
+          <div class="sheet-section" id="langSection">
+            <div class="row-between">
+              <span class="section-kicker-title" data-i18n="settings.language">语言</span>
+              <span class="mono" style="font-size:11px;color:var(--text-muted);">中 / EN</span>
+            </div>
+            <div class="seg-group lang-seg-sheet" id="langToggleSheet" role="group" aria-label="界面语言" data-i18n-aria="lang.groupAria">
+              <button class="seg-btn active" data-lang="zh" lang="zh-CN" type="button" aria-pressed="true">简体中文</button>
+              <button class="seg-btn" data-lang="en" lang="en" type="button" aria-pressed="false">English</button>
+            </div>
+            <div class="field-hint" data-i18n="settings.languageHint">只切换手机端文字；眼镜画面始终显示英文 ASCII，金额统一为 10,245.00 USDT 格式。</div>
+          </div>
+
+          <!-- Connection Summary -->
+          <div class="sheet-section">
+            <div class="row-between">
+              <span style="font-size:13.5px;font-weight:600;" data-i18n="settings.current">当前连接与模式</span>
+              <span class="badge badge-info" id="sheetConnBadge">模拟器</span>
+            </div>
+            <div class="field-hint" style="color:var(--text-body);" id="sheetModeSummary">实时行情 · 测试网交易</div>
+            <div class="field-hint">
+              <span data-i18n="settings.account">账户</span>: <span class="mono" id="sheetUidText" style="color:var(--text-primary);">TESTNET:uid-7a9f</span> · <span data-i18n="settings.mode">模式</span>: <span class="mono" id="sheetModeText" style="color:var(--text-primary);">LIVE | TESTNET</span>
+            </div>
+          </div>
+
+          <!-- Connection & Pairing -->
+          <div class="sheet-section">
+            <div class="row-between">
+              <span style="font-size:13.5px;font-weight:600;" data-i18n="settings.pairing">连接与配对</span>
+              <span class="badge" id="pairStatusBadge">未配对</span>
+            </div>
+
+            <div class="banner banner-info">
+              <span data-i18n="settings.keysNote">交易所与大模型服务商密钥只保存在你自己的服务配置中，不会进入手机端。配对码仅对当前地址生效。</span>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="backendUrlInput" data-i18n="settings.backendUrl">服务地址</label>
+              <input id="backendUrlInput" class="input-field mono" type="url" value="http://127.0.0.1:8787"  />
+              <div class="field-hint" data-i18n="settings.backendUrlHint">更换地址会立即解除旧地址配对；离线演练时只允许本机地址。</div>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-size:13px;font-weight:500;" data-i18n="settings.gate2a">允许局域网服务地址</div>
+                <div class="field-hint" data-i18n="settings.gate2aHint">连接同一局域网内的实体眼镜服务时开启（仅限私网网段）。</div>
+              </div>
+              <button class="switch" id="gate2aSwitch" role="switch" aria-checked="false" type="button" aria-label="允许局域网服务地址" data-i18n-aria="settings.gate2a"></button>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-size:13px;font-weight:500;" data-i18n="settings.gate2b">允许已授权的公网 HTTPS 地址</div>
+                <div class="field-hint" data-i18n="settings.gate2bHint">仅在连接你自己部署的 HTTPS 服务时开启。</div>
+              </div>
+              <button class="switch" id="gate2bSwitch" role="switch" aria-checked="false" type="button" aria-label="允许已授权的公网 HTTPS 地址" data-i18n-aria="settings.gate2b"></button>
+            </div>
+
+            <div class="banner hidden" id="healthCheckResult"></div>
+
+            <button class="btn btn-lg" id="runHealthBtn" type="button" data-i18n="settings.runHealth">检查连接</button>
+
+            <div class="field-group">
+              <label class="field-label" for="originTokenInput">
+                <span data-i18n="settings.token">连接配对码</span>
+                <span class="mono" style="font-size:11px;color:var(--text-muted);" id="tokenOriginScope">http://127.0.0.1:8787</span>
+              </label>
+              <input
+                id="originTokenInput"
+                class="input-field mono"
+                type="password"
+                value=""
+                autocomplete="off"
+                placeholder="请先点击「检查连接」，再输入此地址的配对码"
+               data-i18n-placeholder="settings.tokenPh" />
+            </div>
+
+            <div class="row-gap">
+              <button class="btn btn-primary btn-lg" style="flex:1;" id="pairOriginBtn" type="button" disabled data-i18n="settings.pair">配对此地址</button>
+              <button class="btn btn-danger btn-lg" id="clearTokenBtn" type="button" data-i18n="settings.unpair">解除配对</button>
+            </div>
+
+            <div class="switch-row" style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border-subtle);">
+              <div>
+                <div style="font-size:13px;font-weight:500;" data-i18n="settings.devDock">显示开发者调试栏</div>
+                <div class="field-hint" data-i18n="settings.devDockHint">用于切换模拟视口或演练异常；在真实眼镜或录屏时建议关闭。</div>
+              </div>
+              <button class="switch" id="showProtoDockSwitch" role="switch" aria-checked="false" type="button" aria-label="显示开发者调试栏" data-i18n-aria="settings.devDock"></button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MODAL 2: TTS AUDIO SETTINGS -->
+      <div class="modal-card" id="ttsModal" role="dialog" aria-modal="true" aria-labelledby="ttsModalTitle">
+        <div class="sheet-head">
+          <h3 class="surface-title" id="ttsModalTitle" data-i18n="top.ttsTitle">耳机语音播报</h3>
+          <button class="btn btn-sm" data-close-overlay type="button" data-i18n="tts.status.off">关闭</button>
+        </div>
+        <div class="modal-body">
+          <div class="switch-row">
+            <div>
+              <div style="font-size:13.5px;font-weight:500;"><span data-i18n="tts.rowTitle">用手机或蓝牙耳机朗读摘要</span></div>
+              <div class="field-hint"><span data-i18n="tts.rowHint">Even G2 眼镜没有扬声器，默认关闭。</span></div>
+            </div>
+            <button class="switch" id="sheetTtsSwitch" role="switch" aria-checked="false" type="button" aria-label="耳机语音播报开关" data-i18n-aria="tts.switchAria"></button>
+          </div>
+          <div class="banner banner-warn hidden" id="sheetTtsDiagBanner"></div>
+        </div>
+      </div>
+
+      <!-- MODAL 3: MODE & CONNECTION DETAILS -->
+      <div class="modal-card" id="modeInfoModal" role="dialog" aria-modal="true" aria-labelledby="modeInfoTitle">
+        <div class="sheet-head">
+          <h3 class="surface-title" id="modeInfoTitle" data-i18n="mode.title">当前连接与运行模式</h3>
+          <button class="btn btn-sm" data-close-overlay type="button" data-i18n="tts.status.off">关闭</button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary);" id="modeSheetSummary">实时行情 · 测试网交易</div>
+          <div class="row-gap" style="flex-wrap:wrap;">
+            <span class="badge badge-info" id="modeSheetConn">模拟器</span>
+            <span class="badge badge-live mono" id="modeSheetMarket">LIVE</span>
+            <span class="mono" style="color:var(--text-muted);">|</span>
+            <span class="badge badge-info mono" id="modeSheetExec">TESTNET</span>
+            <span class="badge mono" id="modeSheetUid">TESTNET:uid-7a9f</span>
+          </div>
+          <div style="font-size:13px;line-height:1.6;color:var(--text-body);" id="modeSheetDesc"></div>
+          <div class="field-hint"><span data-i18n="mode.hint">如需切换演示模式或演练风控异常，可在「设置」中开启开发者调试栏。</span></div>
+        </div>
+      </div>
+
+      <!-- MODAL 4: OPERATOR RESOLVE (DYNAMIC BY ORIGINAL OPERATION TYPE) -->
+      <div class="modal-card" id="operatorResolveModal" role="dialog" aria-modal="true" aria-labelledby="resolveModalTitle">
+        <div class="sheet-head">
+          <div>
+            <h3 class="surface-title" id="resolveModalTitle" data-i18n="resolve.title">核对订单并解除锁定</h3>
+            <div class="surface-sub" id="resolveOrderMeta">订单 #1948011 · 撤单结果待核对</div>
+          </div>
+          <button class="btn btn-sm" data-close-overlay type="button" data-i18n="common.cancel">取消</button>
+        </div>
+        <div class="modal-body">
+          <div class="banner banner-danger">
+            <span><strong data-i18n="resolve.safetyTitle">安全说明</strong>: <span data-i18n="resolve.safetyBody">解除锁定后不会自动创建新订单；如仍需挂单，请核对完成后重新发起。</span></span>
+          </div>
+          <div class="checklist-box" id="resolveChecklistBox"></div>
+          <div class="field-group">
+            <label class="field-label" for="resolveOutcomeSelect" data-i18n="resolve.outcome">交易所核实结果</label>
+            <select id="resolveOutcomeSelect" class="input-field"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="resolveNoteInput" data-i18n="resolve.note">核对依据说明（必填）</label>
+            <input
+              id="resolveNoteInput"
+              class="input-field"
+              type="text"
+              value=""
+              required
+              placeholder="请写明在交易所查到的订单状态或凭证编号"
+             data-i18n-placeholder="resolve.notePh" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-close-overlay type="button" data-i18n="common.cancel">取消</button>
+          <button class="btn btn-warn" id="confirmOperatorResolveBtn" type="button" data-i18n="resolve.submit">提交核对结果</button>
+        </div>
+      </div>
+
+      <!-- MODAL 5: PARTIAL FILL / EXPIRED -> STEP 2 NEW QTY CONFIRM -->
+      <div class="modal-card" id="replacementQtyModal" role="dialog" aria-modal="true" aria-labelledby="replacementModalTitle">
+        <div class="sheet-head">
+          <div>
+            <h3 class="surface-title" id="replacementModalTitle" data-i18n="rep.title">确认新挂单数量</h3>
+            <div class="surface-sub" id="replacementReasonSub">原撤单前已部分成交，请重新确认数量</div>
+          </div>
+          <button class="btn btn-sm" data-close-overlay type="button" data-i18n="common.cancel">取消</button>
+        </div>
+        <div class="modal-body">
+          <div class="banner banner-warn">
+            <span id="replacementWarnText">原挂单在撤单前状态已变化，系统不会自动沿用原数量，请核对后确认新挂单数量与价格。</span>
+          </div>
+
+          <div class="summary-kv-grid">
+            <div class="kv-cell">
+              <span class="kv-label" data-i18n="rep.origQty">原数量</span>
+              <span class="kv-val" id="repOrigQty">0.010 BTC</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-label" data-i18n="rep.filledQty">已成交量</span>
+              <span class="kv-val" id="repFilledQty">0.004 BTC</span>
+            </div>
+            <div class="kv-cell">
+              <span class="kv-label" data-i18n="rep.remainQty">剩余数量</span>
+              <span class="kv-val" id="repRemainQty">0.006 BTC</span>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="step2NewQty" data-i18n="rep.newQty">新数量 (BTC)</label>
+              <input id="step2NewQty" class="input-field mono" type="number" step="0.001" min="0.001" value="0.006"  />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="step2NewPrice" data-i18n="rep.newPrice">新限价 (USDT)</label>
+              <input id="step2NewPrice" class="input-field mono" type="number" step="50" min="1" value="89500"  />
+            </div>
+          </div>
+
+          <div class="banner" id="step2NotionalPreview">
+            <span>预估金额：<strong class="mono">537.00 USDT</strong> · 限额校核：<strong>通过</strong></span>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-close-overlay type="button" data-i18n="rep.discard">放弃</button>
+          <button class="btn btn-primary" id="confirmStep2GenBtn" type="button" data-i18n="rep.generate">生成新单确认卡</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification (anchored inside .app-shell in mobile frame so it never covers .mobile-tab-bar) -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

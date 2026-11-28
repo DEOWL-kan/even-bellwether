@@ -1,0 +1,26 @@
+{
+  "package_id": "com.bellwether.g2.agent",
+  "edition": "202601",
+  "name": "Bellwether",
+  "version": "0.1.0",
+  "min_app_version": "2.2.10",
+  "min_sdk_version": "0.0.16",
+  "tagline": "Voice-first AI market intelligence & risk-guarded execution HUD for Even G2",
+  "description": "Bellwether pairs a 576x288 4-bit monochrome Even G2 optical HUD with a FastAPI risk-guarded agent backend: voice web-search briefs with citations, live Binance Spot sparklines, orthogonal Tap-to-Arm -> SwipeUp-to-Send Binance Spot Testnet execution, fills-driven PnL debrief, and Telegram off-glasses failover alerts.",
+  "author": "Bellwether Team",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "g2-microphone",
+      "desc": "Capture 16kHz voice commands for market research briefs and risk-guarded order proposals."
+    },
+    {
+      "name": "network",
+      "desc": "Communicate with the user-configured local or authorized Bellwether FastAPI backend."
+    }
+  ],
+  "supported_languages": [
+    "en",
+    "zh"
+  ]
+}

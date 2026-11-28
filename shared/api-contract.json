@@ -1,0 +1,991 @@
+{
+  "alert_delivery_states": [
+    "pending_fg_ack",
+    "acked_fg",
+    "ready_tg",
+    "tg_sending",
+    "tg_sent",
+    "tg_failed_rejected",
+    "tg_timeout_unknown",
+    "unknown_crash_in_flight"
+  ],
+  "canonical_width_table_hash_spec": {
+    "algorithm": "sha256",
+    "encoding": "utf-8",
+    "excluded_keys": [
+      "sha256_canonical"
+    ],
+    "json_format": "recursive sort_keys=true, compact separators (',', ':'), integer-valued floats serialized as integers"
+  },
+  "contract_version": "bellwether-v11",
+  "error_codes": [
+    "INVALID_AUDIO",
+    "MISSING_IDEMPOTENCY_KEY",
+    "NEEDS_CLARIFICATION",
+    "LOW_CONFIDENCE",
+    "UNAUTHORIZED",
+    "ORIGIN_FORBIDDEN",
+    "CORS_METHOD_FORBIDDEN",
+    "CORS_HEADER_FORBIDDEN",
+    "NOT_FOUND",
+    "METHOD_NOT_ALLOWED",
+    "RISK_BLOCKED",
+    "STALE_QUOTE_REPREVIEW",
+    "RISK_CHANGED_REPREVIEW",
+    "DAILY_LOSS_LIMIT_REACHED",
+    "CONFLICT_LOCKED",
+    "CREDENTIAL_ROTATED_REPREVIEW",
+    "ACCOUNT_MISMATCH",
+    "STALE_SNAPSHOT_REPREVIEW",
+    "VERSION_CONFLICT",
+    "IDEMPOTENCY_IN_PROGRESS",
+    "IDEMPOTENCY_PAYLOAD_MISMATCH",
+    "REPLACEMENT_NOT_ELIGIBLE",
+    "REPLACEMENT_ALREADY_EXISTS",
+    "RESERVATION_IN_FLIGHT",
+    "ALREADY_RESOLVED",
+    "TELEGRAM_BOT_MISMATCH",
+    "PROPOSAL_EXPIRED",
+    "INVALID_SCHEMA_JSON",
+    "MODEL_REFUSAL",
+    "INCOMPLETE_RESPONSE",
+    "MISSING_CITATIONS",
+    "OPTICAL_OVERFLOW",
+    "VALIDATION_ERROR",
+    "INTERNAL_ERROR",
+    "WEB_SEARCH_FAILED",
+    "EXCHANGE_REJECTED",
+    "OFFLINE_MODE",
+    "DB_BUSY_RECOVERY_REQUIRED",
+    "UPSTREAM_TIMEOUT_UNKNOWN",
+    "LIVE_QUOTE_REQUIRED",
+    "LIVE_QUOTE_UNAVAILABLE",
+    "EXCHANGE_FILTERS_UNAVAILABLE",
+    "FILLS_SYNC_UNAVAILABLE",
+    "TRADING_LOCKED",
+    "DUPLICATE_WATCH"
+  ],
+  "error_envelope": {
+    "error_code": "<ENUM>",
+    "message": "<str>",
+    "ok": false,
+    "request_id": "<str>"
+  },
+  "mic_fence_states": [
+    "idle_clean",
+    "start_in_flight",
+    "stop_failed_settled",
+    "isolation_reset_required"
+  ],
+  "optical_brief_model_output_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "cards": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "lines": {
+              "items": {
+                "maxLength": 48,
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "title": {
+              "maxLength": 24,
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "lines"
+          ],
+          "type": "object"
+        },
+        "maxItems": 3,
+        "minItems": 1,
+        "type": "array"
+      },
+      "full_markdown_report": {
+        "type": "string"
+      },
+      "headline": {
+        "maxLength": 48,
+        "type": "string"
+      },
+      "stance_score": {
+        "maximum": 100,
+        "minimum": -100,
+        "type": "integer"
+      },
+      "status": {
+        "enum": [
+          "ok",
+          "needs_clarification"
+        ],
+        "type": "string"
+      },
+      "watch_suggestion": {
+        "maxLength": 64,
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "status",
+      "headline",
+      "stance_score",
+      "cards",
+      "watch_suggestion",
+      "full_markdown_report"
+    ],
+    "type": "object"
+  },
+  "route_schemas": {
+    "DELETE /api/v1/playbook/{playbook_id}": {
+      "auth": true,
+      "idempotency": "class3",
+      "response_fields": [
+        "ok",
+        "playbook_id",
+        "deleted"
+      ],
+      "status_codes": [
+        200,
+        401
+      ]
+    },
+    "DELETE /api/v1/watches/{watch_id}": {
+      "auth": true,
+      "idempotency": "class3",
+      "response_fields": [
+        "ok",
+        "watch_id",
+        "deleted"
+      ],
+      "status_codes": [
+        200,
+        401
+      ]
+    },
+    "GET /api/v1/bootstrap": {
+      "auth": true,
+      "response_fields": [
+        "ok",
+        "execution_mode",
+        "market_mode",
+        "live_external_calls_enabled",
+        "live_telegram_enabled",
+        "quotes",
+        "schedule",
+        "watches",
+        "playbooks",
+        "risk_config",
+        "portfolio",
+        "open_orders",
+        "briefs",
+        "fills",
+        "alerts",
+        "mic_fence",
+        "quotes_status",
+        "price_series",
+        "quote_statuses",
+        "pending_replacements",
+        "book_tickers",
+        "debrief_summary",
+        "signal_inbox"
+      ],
+      "status_codes": [
+        200,
+        401
+      ],
+      "portfolio_fields": [
+        "account_scope",
+        "execution_mode",
+        "equity_basis",
+        "total_equity_usdt",
+        "realized_pnl_usdt",
+        "cumulative_realized_pnl_usdt",
+        "unrealized_pnl_usdt",
+        "unrealized_pnl_stale",
+        "total_fees_usdt",
+        "fills_count",
+        "today_fills_count",
+        "unconverted_fee_fills_count",
+        "daily_loss_limit_usdt",
+        "daily_loss_used_usdt",
+        "daily_loss_remaining_usdt",
+        "daily_loss_pct_used",
+        "trading_locked",
+        "trading_lock_reason",
+        "risk_blocks_today",
+        "rule_adherence_pct",
+        "audit_incomplete",
+        "audit_write_failures",
+        "positions"
+      ],
+      "signal_inbox_item_fields": [
+        "text",
+        "created_at_ms"
+      ]
+    },
+    "GET /api/v1/playbook": {
+      "auth": true,
+      "response_fields": [
+        "ok",
+        "playbooks"
+      ],
+      "status_codes": [
+        200,
+        401
+      ]
+    },
+    "GET /api/v1/portfolio": {
+      "auth": true,
+      "response_fields": [
+        "ok",
+        "portfolio"
+      ],
+      "status_codes": [
+        200,
+        401
+      ],
+      "portfolio_fields": [
+        "account_scope",
+        "execution_mode",
+        "equity_basis",
+        "total_equity_usdt",
+        "realized_pnl_usdt",
+        "cumulative_realized_pnl_usdt",
+        "unrealized_pnl_usdt",
+        "unrealized_pnl_stale",
+        "total_fees_usdt",
+        "fills_count",
+        "today_fills_count",
+        "unconverted_fee_fills_count",
+        "daily_loss_limit_usdt",
+        "daily_loss_used_usdt",
+        "daily_loss_remaining_usdt",
+        "daily_loss_pct_used",
+        "trading_locked",
+        "trading_lock_reason",
+        "risk_blocks_today",
+        "rule_adherence_pct",
+        "audit_incomplete",
+        "audit_write_failures",
+        "positions"
+      ]
+    },
+    "GET /api/v1/requests/by-key/{idempotency_key}": {
+      "auth": true,
+      "query_params": {
+        "required": [
+          "scope"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "scope",
+        "state",
+        "http_status",
+        "request_id",
+        "response",
+        "safe_to_retry_with_new_key"
+      ],
+      "status_codes": [
+        200,
+        401,
+        404,
+        422
+      ]
+    },
+    "GET /api/v1/risk-config": {
+      "auth": true,
+      "response_fields": [
+        "ok",
+        "risk_config"
+      ],
+      "status_codes": [
+        200,
+        401
+      ]
+    },
+    "GET /api/v1/schedules/daily-brief": {
+      "auth": true,
+      "response_fields": [
+        "ok",
+        "schedule"
+      ],
+      "status_codes": [
+        200,
+        401
+      ]
+    },
+    "GET /api/v1/trade/proposals/{proposal_id}": {
+      "auth": true,
+      "response_fields": [
+        "ok",
+        "receipt_id",
+        "proposal_id",
+        "parent_cancel_proposal_id",
+        "action_type",
+        "reservation_id",
+        "account_scope",
+        "execution_mode",
+        "execution_status",
+        "exchange_order_id",
+        "client_order_id",
+        "orig_qty",
+        "executed_qty",
+        "remaining_qty",
+        "lock_released",
+        "next_step",
+        "replacement_proposal_id",
+        "fills_summary",
+        "telegram_delivery_status"
+      ],
+      "status_codes": [
+        200,
+        401,
+        404
+      ]
+    },
+    "GET /api/v1/watches": {
+      "auth": true,
+      "response_fields": [
+        "ok",
+        "watches"
+      ],
+      "status_codes": [
+        200,
+        401
+      ]
+    },
+    "GET /health": {
+      "auth": false,
+      "response_fields": [
+        "ok",
+        "service",
+        "session_nonce",
+        "execution_mode",
+        "market_mode",
+        "live_external_calls_enabled",
+        "live_telegram_enabled",
+        "width_table_revision",
+        "width_table_sha256"
+      ],
+      "status_codes": [
+        200
+      ]
+    },
+    "POST /api/v1/alerts/{alert_id}/ack": {
+      "auth": true,
+      "idempotency": "class3",
+      "request_fields": {
+        "optional": [
+          "rendered_ok"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "alert_id",
+        "unread",
+        "delivery_state",
+        "fallback_already_due",
+        "rendered_ok"
+      ],
+      "status_codes": [
+        200,
+        401,
+        404,
+        422
+      ]
+    },
+    "POST /api/v1/bridge/mic-fence": {
+      "auth": true,
+      "idempotency": "class3",
+      "request_fields": {
+        "optional": [
+          "recovery_verified",
+          "isolation_reset_evidence"
+        ],
+        "required": [
+          "state",
+          "target_mode",
+          "session_id",
+          "epoch"
+        ],
+        "state_enum": [
+          "idle_clean",
+          "start_in_flight",
+          "stop_failed_settled",
+          "isolation_reset_required"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "mic_fence"
+      ],
+      "status_codes": [
+        200,
+        401,
+        409,
+        422
+      ]
+    },
+    "POST /api/v1/debrief/push-telegram": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "utc_date"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "delivery_id",
+        "delivery_status",
+        "telegram_message_id"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        409,
+        422,
+        503
+      ]
+    },
+    "POST /api/v1/playbook": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "priority"
+        ],
+        "required": [
+          "topic_or_symbol",
+          "title",
+          "rule_text"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "playbook"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        409,
+        422
+      ]
+    },
+    "POST /api/v1/schedules/daily-brief/trigger": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "force_mirror_telegram",
+          "glasses_online"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "trigger_id",
+        "alert_id",
+        "brief_id",
+        "brief",
+        "unread",
+        "delivery_state",
+        "fg_deadline_ms"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        409,
+        422
+      ]
+    },
+    "POST /api/v1/trade/commit": {
+      "auth": true,
+      "idempotency": "class2_proposal",
+      "request_fields": {
+        "required": [
+          "proposal_id"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "receipt_id",
+        "proposal_id",
+        "parent_cancel_proposal_id",
+        "action_type",
+        "reservation_id",
+        "account_scope",
+        "execution_mode",
+        "execution_status",
+        "exchange_order_id",
+        "client_order_id",
+        "orig_qty",
+        "executed_qty",
+        "remaining_qty",
+        "lock_released",
+        "next_step",
+        "replacement_proposal_id",
+        "fills_summary",
+        "telegram_delivery_status"
+      ],
+      "status_codes": [
+        200,
+        202,
+        401,
+        404,
+        409,
+        410,
+        422,
+        502,
+        503
+      ]
+    },
+    "POST /api/v1/trade/proposals/{cancel_proposal_id}/replacement": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "user_confirmed_partial_or_expired"
+        ],
+        "required": [
+          "qty",
+          "price"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "proposal"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        404,
+        409,
+        422,
+        503
+      ]
+    },
+    "POST /api/v1/trade/reconcile": {
+      "auth": true,
+      "idempotency": "class3",
+      "request_fields": {
+        "required": [
+          "proposal_id"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "receipt_id",
+        "proposal_id",
+        "parent_cancel_proposal_id",
+        "action_type",
+        "reservation_id",
+        "account_scope",
+        "execution_mode",
+        "execution_status",
+        "exchange_order_id",
+        "client_order_id",
+        "orig_qty",
+        "executed_qty",
+        "remaining_qty",
+        "lock_released",
+        "next_step",
+        "replacement_proposal_id",
+        "fills_summary",
+        "telegram_delivery_status"
+      ],
+      "status_codes": [
+        200,
+        401,
+        404,
+        409,
+        422,
+        503
+      ]
+    },
+    "POST /api/v1/trade/sync-fills": {
+      "auth": true,
+      "idempotency": "class3",
+      "request_fields": {
+        "optional": [
+          "symbol"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "account_scope",
+        "new_fills_count",
+        "total_fills_count",
+        "realized_pnl_usdt",
+        "unrealized_pnl_usdt",
+        "synced_at",
+        "total_fees_usdt",
+        "positions"
+      ],
+      "status_codes": [
+        200,
+        401,
+        409,
+        422,
+        503
+      ]
+    },
+    "POST /api/v1/trade/{proposal_id}/operator-resolve": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "checked_all_orders",
+          "checked_my_trades",
+          "checked_open_orders",
+          "recv_window_elapsed"
+        ],
+        "required": [
+          "reservation_id",
+          "resolution",
+          "observed_exchange_status",
+          "resolution_note"
+        ],
+        "resolution_enum": [
+          "operator_resolved_not_found",
+          "operator_resolved_still_open"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "proposal_id",
+        "reservation_id",
+        "account_scope",
+        "execution_status",
+        "lock_released",
+        "audit_id",
+        "next_step"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        404,
+        409,
+        422
+      ]
+    },
+    "POST /api/v1/voice/dispatch": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "input_kind_enum": [
+          "text",
+          "wav_b64"
+        ],
+        "optional": [
+          "transcript",
+          "audio_wav_b64",
+          "offline_transcript",
+          "active_symbol",
+          "symbol",
+          "side",
+          "action_hint",
+          "qty",
+          "price",
+          "target_order_id",
+          "time_hhmm",
+          "planned_price",
+          "planned_qty"
+        ],
+        "required": [
+          "input_kind"
+        ]
+      },
+      "response_routes": [
+        "research_analysis",
+        "trade_action",
+        "schedule_or_watch",
+        "debrief_query"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        409,
+        422,
+        502,
+        503,
+        504
+      ]
+    },
+    "POST /api/v1/watches": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "symbol",
+          "operator",
+          "threshold",
+          "query",
+          "symbols",
+          "cooldown_minutes",
+          "enabled"
+        ],
+        "required": [
+          "kind"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "watch"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        409,
+        422
+      ]
+    },
+    "POST /api/v1/watches/{watch_id}/check": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "glasses_online",
+          "simulate_catalyst_hit"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "watch_id",
+        "triggered",
+        "reason",
+        "alert_id",
+        "delivery_state",
+        "fg_deadline_ms"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        404,
+        409,
+        422
+      ]
+    },
+    "PUT /api/v1/playbook/{playbook_id}": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "optional": [
+          "priority"
+        ],
+        "required": [
+          "expected_version",
+          "topic_or_symbol",
+          "title",
+          "rule_text"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "playbook"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        404,
+        409,
+        422
+      ]
+    },
+    "PUT /api/v1/risk-config": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "required": [
+          "expected_version",
+          "max_order_notional_usdt",
+          "max_price_deviation_pct",
+          "daily_net_loss_limit_usdt",
+          "allowed_trade_symbols"
+        ],
+        "optional": [
+          "trading_locked",
+          "trading_lock_reason"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "risk_config"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        409,
+        422
+      ]
+    },
+    "PUT /api/v1/schedules/daily-brief": {
+      "auth": true,
+      "idempotency": "class1",
+      "request_fields": {
+        "required": [
+          "expected_version",
+          "enabled",
+          "time_hhmm",
+          "timezone",
+          "topics",
+          "always_mirror_telegram"
+        ]
+      },
+      "response_fields": [
+        "ok",
+        "schedule"
+      ],
+      "status_codes": [
+        200,
+        400,
+        401,
+        409,
+        422
+      ]
+    }
+  },
+  "routes": {
+    "class1_idempotency_key": [
+      {
+        "method": "POST",
+        "path": "/api/v1/voice/dispatch",
+        "scope": "voice_dispatch"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/trade/proposals/{cancel_proposal_id}/replacement",
+        "scope": "replacement_proposal"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/trade/{proposal_id}/operator-resolve",
+        "scope": "operator_resolve"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/schedules/daily-brief",
+        "scope": "schedule_put",
+        "versioned": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/schedules/daily-brief/trigger",
+        "scope": "schedule_trigger"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/watches",
+        "scope": "watch_create"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/watches/{watch_id}/check",
+        "scope": "watch_check"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/playbook",
+        "scope": "playbook_create"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/playbook/{playbook_id}",
+        "scope": "playbook_put",
+        "versioned": true
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/risk-config",
+        "scope": "risk_config_put",
+        "versioned": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/debrief/push-telegram",
+        "scope": "debrief_push"
+      }
+    ],
+    "class2_proposal_state_machine": [
+      {
+        "method": "POST",
+        "path": "/api/v1/trade/commit"
+      }
+    ],
+    "class3_natural_idempotent": [
+      {
+        "method": "POST",
+        "path": "/api/v1/trade/sync-fills"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/trade/reconcile"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/watches/{watch_id}"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/playbook/{playbook_id}"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/alerts/{alert_id}/ack"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/bridge/mic-fence"
+      }
+    ],
+    "read": [
+      "GET /health",
+      "GET /api/v1/bootstrap",
+      "GET /api/v1/schedules/daily-brief",
+      "GET /api/v1/watches",
+      "GET /api/v1/playbook",
+      "GET /api/v1/risk-config",
+      "GET /api/v1/portfolio",
+      "GET /api/v1/trade/proposals/{proposal_id}",
+      "GET /api/v1/requests/by-key/{idempotency_key}?scope=<scope>"
+    ]
+  },
+  "trade_execution_statuses": [
+    "uncommitted",
+    "proposal_expired",
+    "in_flight",
+    "unknown",
+    "accepted_open",
+    "filled",
+    "cancelled",
+    "exchange_expired",
+    "filled_before_cancel",
+    "cancel_not_applied",
+    "operator_resolved_not_found",
+    "operator_resolved_still_open",
+    "rejected",
+    "paper_filled",
+    "paper_accepted_open",
+    "paper_cancelled"
+  ]
+}
